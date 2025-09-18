@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Gestión de Gastos</title>
+<link href="assets/logo.png" rel="icon" type="image/png"/>
+<meta content="#0a58ff" name="theme-color"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link href="styles.css" rel="stylesheet">
+</link></head>
+<body>
+<header class="topbar">
+<div class="brand">
+<img alt="MF" class="logo" src="assets/logo.png"/>
+<span class="brand-title">Gestión de Gastos</span>
+</div>
+<div class="actions">
+<button class="btn icon" id="themeToggle" title="Modo Día/Noche"><i class="fa-solid fa-moon"></i></button>
+<button class="btn icon" id="configBtn" title="Configuración"><i class="fa-solid fa-gear"></i></button></div>
+</header>
+<main class="container">
+<!-- mismo contenido que antes -->
+<section class="panel card">
+<h2><i class="fa-solid fa-file-circle-plus"></i> Nueva Transacción</h2>
+<form class="grid" id="txForm">
+<div class="field">
+<label for="local">Local</label>
+<input id="local" placeholder="Nombre del local" required="" type="text"/>
+</div>
+<div class="field">
+<label for="tipo">Tipo</label>
+<select id="tipo">
+<option value="saldo">Saldo Positivo (Ingreso)</option>
+<option value="gasto">Gasto</option>
+</select>
+</div>
+<div class="field">
+<label for="monto">Monto</label>
+<input id="monto" min="0" placeholder="0" required="" step="0.01" type="number"/>
+</div>
+<div class="field">
+<label for="detalle">Detalle (opcional)</label>
+<input id="detalle" placeholder="Descripción breve" type="text"/>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn primary full" type="submit"><i class="fa-solid fa-plus"></i> Agregar</button>
+</div>
+</form>
+<p class="muted small">La fecha y hora se generan automáticamente al guardar.</p>
+</section>
+<section class="summary grid-3">
+<div class="card kpi">
+<div class="kpi-title">Ingresos</div>
+<div class="kpi-value" id="ingresosKpi">0</div>
+</div>
+<div class="card kpi">
+<div class="kpi-title">Gastos</div>
+<div class="kpi-value" id="gastosKpi">0</div>
+</div>
+<div class="card kpi">
+<div class="kpi-title">Balance</div>
+<div class="kpi-value" id="balanceKpi">0</div>
+</div>
+</section>
+<section class="panel card">
+<h2><i class="fa-solid fa-filter"></i> Filtro por fecha</h2>
+<div class="filter grid">
+<div class="field">
+<label for="desde">Desde</label>
+<input id="desde" type="date"/>
+</div>
+<div class="field">
+<label for="hasta">Hasta</label>
+<input id="hasta" type="date"/>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn" id="btnHoy"><i class="fa-solid fa-calendar-day"></i> Hoy</button>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn" id="btnFiltrar"><i class="fa-solid fa-magnifying-glass"></i> Aplicar</button>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn ghost" id="btnLimpiar"><i class="fa-solid fa-rotate-left"></i> Limpiar</button>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn success" id="btnPdf"><i class="fa-solid fa-file-pdf"></i> PDF filtrado</button>
+</div>
+<div class="field">
+<label> </label>
+<button class="btn outline" id="btnPrint"><i class="fa-solid fa-print"></i> Imprimir</button>
+</div>
+</div>
+</section>
+<section class="panel card">
+<h2><i class="fa-solid fa-list"></i> Movimientos</h2>
+<div class="movimientos" id="movimientos"></div>
+</section>
+<section class="panel card">
+<h2><i class="fa-solid fa-chart-column"></i> Balance visual</h2>
+<div class="chart-toolbar">
+<div class="tabs">
+<button class="tab active" data-chart="bar">Barras</button>
+<button class="tab" data-chart="line">Líneas</button>
+<button class="tab" data-chart="pie">Torta</button>
+</div>
+<button class="btn" id="btnChartJpg"><i class="fa-solid fa-image"></i> Descargar JPG</button>
+</div>
+<canvas height="140" id="chart"></canvas>
+</section>
+</main>
+<footer class="footer">
+<span>Programador: José Augusto Dos Santos Gea</span>
+</footer>
+
+<div aria-hidden="true" class="modal hidden" id="configModal">
+<div class="modal-dialog">
+<div class="modal-header">
+<h3><i class="fa-solid fa-gear"></i> Configuración</h3>
+<button class="btn icon" id="configClose"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body">
+<div id="configLock">
+<p class="muted">Ingrese PIN de 3 dígitos para acceder (123 o 000).</p>
+<div class="pin-row">
+<input id="pinInput" inputmode="numeric" maxlength="3" placeholder="•••" type="password"/>
+<button class="btn primary" id="pinOk"><i class="fa-solid fa-unlock"></i> Acceder</button>
+</div>
+<p class="err small" id="pinMsg" style="display:none;">PIN incorrecto.</p>
+</div>
+<div class="hidden" id="configPanel">
+<div class="config-actions">
+<button class="btn danger" id="btnResetAll"><i class="fa-solid fa-rotate"></i> Reiniciar datos</button>
+</div>
+<div class="config-list">
+<h4 class="mt">Editar / Eliminar movimientos</h4>
+<div class="cfg-list" id="cfgList"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-backdrop"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
